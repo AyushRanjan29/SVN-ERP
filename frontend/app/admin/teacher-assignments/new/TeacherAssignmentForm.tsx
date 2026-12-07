@@ -116,6 +116,8 @@ export default function TeacherAssignmentForm({
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
+    if (submitting) return;
+
     setError("");
     setSuccess("");
 
@@ -175,7 +177,7 @@ export default function TeacherAssignmentForm({
   };
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-3xl">
       <div className="mb-6">
         <Link
           href="/admin/teacher-assignments"
@@ -184,7 +186,7 @@ export default function TeacherAssignmentForm({
           ← Back to Teacher Assignments
         </Link>
 
-        <h1 className="mt-3 text-2xl font-bold text-gray-900">
+        <h1 className="mt-3 text-2xl font-bold tracking-tight text-gray-900">
           Add Teacher Assignment
         </h1>
 
@@ -195,30 +197,32 @@ export default function TeacherAssignmentForm({
 
       <form
         onSubmit={handleSubmit}
-        className="space-y-6 rounded-xl border bg-white p-6 shadow-sm"
+        className="space-y-6 rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7"
       >
         {error && (
-          <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
             {error}
           </div>
         )}
 
         {success && (
-          <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">
+          <div role="status" className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">
             {success}
           </div>
         )}
 
         {/* Teacher */}
         <div>
-          <label className="mb-2 block text-sm font-medium text-gray-700">
+          <label htmlFor="assignment-teacher" className="mb-2 block text-sm font-medium text-gray-800">
             Teacher
           </label>
 
           <select
+            id="assignment-teacher"
+            required
             value={teacherId}
             onChange={(e) => setTeacherId(e.target.value)}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-gray-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
           >
             <option value="">Select teacher</option>
 
@@ -233,14 +237,16 @@ export default function TeacherAssignmentForm({
 
         {/* Academic Year */}
         <div>
-          <label className="mb-2 block text-sm font-medium text-gray-700">
+          <label htmlFor="assignment-year" className="mb-2 block text-sm font-medium text-gray-800">
             Academic Year
           </label>
 
           <select
+            id="assignment-year"
+            required
             value={academicYearId}
             onChange={(e) => setAcademicYearId(e.target.value)}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-gray-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
           >
             <option value="">Select academic year</option>
 
@@ -254,14 +260,16 @@ export default function TeacherAssignmentForm({
 
         {/* Class */}
         <div>
-          <label className="mb-2 block text-sm font-medium text-gray-700">
+          <label htmlFor="assignment-class" className="mb-2 block text-sm font-medium text-gray-800">
             Class
           </label>
 
           <select
+            id="assignment-class"
+            required
             value={classId}
             onChange={(e) => handleClassChange(e.target.value)}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-gray-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
           >
             <option value="">Select class</option>
 
@@ -275,15 +283,17 @@ export default function TeacherAssignmentForm({
 
         {/* Section */}
         <div>
-          <label className="mb-2 block text-sm font-medium text-gray-700">
+          <label htmlFor="assignment-section" className="mb-2 block text-sm font-medium text-gray-800">
             Section
           </label>
 
           <select
+            id="assignment-section"
+            required
             value={sectionId}
             onChange={(e) => handleSectionChange(e.target.value)}
             disabled={!classId}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none disabled:bg-gray-100 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-gray-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-600"
           >
             <option value="">
               {classId ? "Select section" : "Select class first"}
@@ -299,15 +309,17 @@ export default function TeacherAssignmentForm({
 
         {/* Subject */}
         <div>
-          <label className="mb-2 block text-sm font-medium text-gray-700">
+          <label htmlFor="assignment-subject" className="mb-2 block text-sm font-medium text-gray-800">
             Subject
           </label>
 
           <select
+            id="assignment-subject"
+            required
             value={subjectId}
             onChange={(e) => setSubjectId(e.target.value)}
             disabled={!sectionId}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none disabled:bg-gray-100 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-gray-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-600"
           >
             <option value="">
               {!sectionId

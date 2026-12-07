@@ -1,0 +1,32 @@
+"use client";
+
+import { useState } from "react";
+import { saveFeeStructure, setFeeStructureActive } from "../actions";
+
+type Structure = { id: number; academic_year_id: number; class_id: number; section_id: number | null; name: string; category: string; amount: number; due_date: string | null; description: string | null; is_active: boolean };
+type Lookup = { id: number; name: string };
+const categories = ["Admission Fee", "Tuition Fee", "Examination Fee", "Library Fee", "Laboratory Fee", "Sports Fee", "Transport Fee", "Development Fee", "Other Charges"];
+
+export default function FeeStructureManager({ structures, years, classes, sections }: { structures: Structure[]; years: (Lookup & { is_active: boolean })[]; classes: Lookup[]; sections: (Lookup & { class_id: number })[] }) {
+  const [edit, setEdit] = useState<Structure | null>(null); const [error, setError] = useState(""); const [success, setSuccess] = useState(""); const [saving, setSaving] = useState(false);
+  async function submit(form: HTMLFormElement) {
+    setSaving(true); setError(""); setSuccess("");
+    try { await saveFeeStructure(new FormData(form)); setSuccess(edit ? "Fee structure updated." : "Fee structure created."); setEdit(null); form.reset(); location.reload(); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to save fee structure."); }
+    finally { setSaving(false); }
+  }
+  return <div className="grid gap-6 lg:grid-cols-[minmax(320px,0.8fr)_minmax(0,1.5fr)]">
+    <form key={edit?.id ?? "new-fee-structure"} onSubmit={(event) => { event.preventDefault(); void submit(event.currentTarget); }} className="h-fit space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <h2 className="text-lg font-semibold">{edit ? "Edit fee structure" : "Create fee structure"}</h2>{error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}{success && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{success}</p>}
+      <input type="hidden" name="id" value={edit?.id ?? ""} />
+      <label className="block text-sm">Fee name<input required maxLength={120} name="name" defaultValue={edit?.name ?? ""} className="mt-1 w-full rounded-lg border p-2" /></label>
+      <div className="grid gap-3 sm:grid-cols-2"><label className="text-sm">Academic year<select required name="academic_year_id" defaultValue={edit?.academic_year_id ?? years.find((item) => item.is_active)?.id ?? ""} className="mt-1 w-full rounded-lg border p-2"><option value="">Select year</option>{years.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label><label className="text-sm">Class<select required name="class_id" defaultValue={edit?.class_id ?? ""} className="mt-1 w-full rounded-lg border p-2"><option value="">Select class</option>{classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label></div>
+      <label className="block text-sm">Section (optional)<select name="section_id" defaultValue={edit?.section_id ?? ""} className="mt-1 w-full rounded-lg border p-2"><option value="">All sections</option>{sections.map((item) => <option key={item.id} value={item.id}>{classes.find((row) => row.id === item.class_id)?.name} · {item.name}</option>)}</select></label>
+      <div className="grid gap-3 sm:grid-cols-2"><label className="text-sm">Category<select required name="category" defaultValue={edit?.category ?? "Tuition Fee"} className="mt-1 w-full rounded-lg border p-2">{categories.map((item) => <option key={item}>{item}</option>)}</select></label><label className="text-sm">Amount (₹)<input required name="amount" type="number" min="0.01" step="0.01" defaultValue={edit?.amount ?? ""} className="mt-1 w-full rounded-lg border p-2" /></label></div>
+      <label className="block text-sm">Due date<input name="due_date" type="date" defaultValue={edit?.due_date ?? ""} className="mt-1 w-full rounded-lg border p-2" /></label>
+      <label className="block text-sm">Description<textarea name="description" maxLength={1000} defaultValue={edit?.description ?? ""} className="mt-1 w-full rounded-lg border p-2" rows={3} /></label>
+      <div className="flex gap-2"><button disabled={saving} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{saving ? "Saving…" : edit ? "Save changes" : "Create structure"}</button>{edit && <button type="button" onClick={() => setEdit(null)} className="rounded-lg border px-4 py-2 text-sm">Cancel edit</button>}</div>
+    </form>
+    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div className="border-b p-5"><h2 className="font-semibold">Configured fees</h2></div><div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Fee</th><th className="p-3">Year / class</th><th className="p-3">Category</th><th className="p-3">Amount</th><th className="p-3">Status</th><th className="p-3">Actions</th></tr></thead><tbody className="divide-y">{structures.map((row) => <tr key={row.id}><td className="p-3 font-medium">{row.name}<span className="block text-xs font-normal text-slate-500">{row.section_id ? sections.find((item) => item.id === row.section_id)?.name : "All sections"}</span></td><td className="p-3">{years.find((item) => item.id === row.academic_year_id)?.name} / {classes.find((item) => item.id === row.class_id)?.name}</td><td className="p-3">{row.category}</td><td className="p-3">₹{Number(row.amount).toFixed(2)}</td><td className="p-3">{row.is_active ? "Active" : "Inactive"}</td><td className="p-3"><div className="flex gap-3"><button onClick={() => { setEdit(row); setSuccess(""); }} className="text-indigo-700 hover:underline">Edit</button><button onClick={async () => { const ok = window.confirm(`${row.is_active ? "Deactivate" : "Activate"} ${row.name}?`); if (!ok) return; try { await setFeeStructureActive(row.id, !row.is_active); location.reload(); } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to update."); } }} className="text-indigo-700 hover:underline">{row.is_active ? "Deactivate" : "Activate"}</button></div></td></tr>)}{!structures.length && <tr><td colSpan={6} className="p-10 text-center text-slate-500">No fee structures yet.</td></tr>}</tbody></table></div></section>
+  </div>;
+}

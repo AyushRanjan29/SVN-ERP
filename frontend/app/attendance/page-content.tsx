@@ -3,20 +3,33 @@ import { requireRole } from "@/lib/auth/requireRole";
 import { createClient } from "@/lib/supabase/server";
 import AttendanceManager from "./AttendanceManager";
 
+type Assignment = { class_id: number; section_id: number; academic_year_id: number };
+
 export default async function AttendancePageContent({ role }: { role: "admin" | "teacher" }) {
   await requireRole([role]);
   const supabase = await createClient();
-  const [yearResult, classResult, sectionResult, assignmentResult] = await Promise.all([
+  let teacherAssignments: Assignment[] = [];
+  let assignmentError: string | null = null;
+  if (role === "teacher") {
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) return <ErrorPanel message="Sign in again to load your teacher assignments." />;
+    const { data: teacher, error: teacherError } = await supabase.from("teachers").select("id").eq("user_id", user.id).maybeSingle();
+    if (teacherError) return <ErrorPanel message={teacherError.message} />;
+    if (!teacher) return <ErrorPanel message="No teacher profile is linked to this account." />;
+    const { data, error } = await supabase.from("teacher_assignments").select("class_id, section_id, academic_year_id").eq("teacher_id", teacher.id);
+    teacherAssignments = (data ?? []) as Assignment[];
+    assignmentError = error?.message ?? null;
+  }
+  const [yearResult, classResult, sectionResult] = await Promise.all([
     role === "admin" ? supabase.from("academic_years").select("id, name, is_active").order("start_date", { ascending: false }) : Promise.resolve({ data: [], error: null }),
     role === "admin" ? supabase.from("classes").select("id, name").order("id") : Promise.resolve({ data: [], error: null }),
     role === "admin" ? supabase.from("sections").select("id, name, class_id").order("id") : Promise.resolve({ data: [], error: null }),
-    role === "teacher" ? supabase.from("teacher_assignments").select("class_id, section_id, academic_year_id") : Promise.resolve({ data: [], error: null }),
   ]);
-  const error = yearResult.error ?? classResult.error ?? sectionResult.error ?? assignmentResult.error;
+  const error = yearResult.error ?? classResult.error ?? sectionResult.error ?? (assignmentError ? { message: assignmentError } : null);
   let years = yearResult.data ?? [];
   let classes = classResult.data ?? [];
   let sections = sectionResult.data ?? [];
-  const assignments = (assignmentResult.data ?? []) as { class_id: number; section_id: number; academic_year_id: number }[];
+  const assignments = teacherAssignments;
 
   if (role === "teacher" && assignments.length) {
     const yearIds = [...new Set(assignments.map((a) => a.academic_year_id))];

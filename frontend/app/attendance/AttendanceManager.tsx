@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import AttendanceHistory from "./AttendanceHistory";
+import { saveAttendance } from "./actions";
 
 type Option = { id: number; name: string };
 type Assignment = { class_id: number; section_id: number; academic_year_id: number };
@@ -52,6 +53,7 @@ export default function AttendanceManager({
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [studentSearch, setStudentSearch] = useState("");
 
   const availableClasses = useMemo(() => role === "admin" ? classes : classes.filter((c) => assignments.some((a) => a.class_id === c.id && (!yearId || a.academic_year_id === Number(yearId)))), [role, classes, assignments, yearId]);
   const availableSections = useMemo(() => sections.filter((s) => s.class_id === Number(classId) && (!yearId || assignmentAllows(role, assignments, Number(yearId), Number(classId), s.id))), [sections, classId, yearId, role, assignments]);
@@ -102,9 +104,14 @@ export default function AttendanceManager({
 
   const counts = useMemo(() => statuses.map((status) => ({ ...status, count: rows.filter((r) => r.attendance === status.value).length })), [rows]);
   const unmarkedCount = rows.filter((row) => row.attendance === null).length;
-  const presentCount = rows.filter((row) => row.attendance === "present" || row.attendance === "late" || row.attendance === "half_day").length;
+  const presentCount = rows.filter((row) => row.attendance === "present" || row.attendance === "late").length;
   const markedCount = rows.length - unmarkedCount;
   const percentage = markedCount ? Math.round((presentCount / markedCount) * 100) : 0;
+  const filteredRows = useMemo(() => {
+    const query = studentSearch.trim().toLocaleLowerCase();
+    if (!query) return rows;
+    return rows.filter((row) => `${row.student.first_name} ${row.student.last_name ?? ""} ${row.student.admission_number} ${row.roll_number ?? ""}`.toLocaleLowerCase().includes(query));
+  }, [rows, studentSearch]);
 
   function setOne(id: number, status: AttendanceStatus) {
     setRows((current) => current.map((row) => row.id === id ? { ...row, attendance: status } : row));
@@ -121,12 +128,9 @@ export default function AttendanceManager({
     if (!assignmentAllows(role, assignments, Number(yearId), Number(classId), Number(sectionId))) { setError("This class and section are not assigned to your account."); return; }
     setSaving(true);
     try {
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
-      if (authError || !user) { setError("Your session has expired. Sign in again."); return; }
       const markedRows = rows.filter((row): row is Row & { attendance: AttendanceStatus } => row.attendance !== null);
-      const payload = markedRows.map((row) => ({ enrollment_id: row.id, attendance_date: date, status: row.attendance, marked_by: user.id, updated_at: new Date().toISOString() }));
-      const { error: saveError } = await supabase.from("attendance_records").upsert(payload, { onConflict: "enrollment_id,attendance_date" });
-      if (saveError) setError(saveError.message);
+      const result = await saveAttendance({ academicYearId: Number(yearId), classId: Number(classId), sectionId: Number(sectionId), date, rows: markedRows.map((row) => ({ enrollmentId: row.id, status: row.attendance })) });
+      if (!result.ok) setError(result.error);
       else setMessage("Attendance saved.");
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "Unable to save attendance.");
@@ -137,7 +141,7 @@ export default function AttendanceManager({
 
   const selectClass = "mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-indigo-400 focus:ring-4 focus:ring-indigo-50";
   return (
-    <div className="space-y-6">
+    <div id="record-attendance" className="space-y-6">
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Academic year<select className={selectClass} value={yearId} onChange={(e) => { setYearId(e.target.value); setClassId(""); setSectionId(""); }}><option value="">Choose year</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}{year.is_active ? " · Current" : ""}</option>)}</select></label>
@@ -155,15 +159,16 @@ export default function AttendanceManager({
           <div className="col-span-2 rounded-2xl bg-slate-900 p-4 text-white sm:col-span-1"><p className="text-xs text-slate-300">Students</p><p className="mt-1 text-2xl font-bold">{rows.length}</p></div>
           {counts.map((item) => <div key={item.value} className={`rounded-2xl border p-4 ${item.color}`}><p className="text-xs">{item.label}</p><p className="mt-1 text-2xl font-bold">{item.count}</p></div>)}
           <div className="rounded-2xl border border-slate-200 bg-white p-4 text-slate-600"><p className="text-xs">Unmarked</p><p className="mt-1 text-2xl font-bold">{unmarkedCount}</p></div>
-          <div className="col-span-2 flex items-center justify-between rounded-2xl border border-indigo-100 bg-indigo-50 p-4 sm:col-span-3 lg:col-span-7"><div><p className="text-xs font-medium text-indigo-700">Attendance rate · marked students</p><p className="mt-1 text-xl font-bold text-indigo-950">{percentage}%</p></div><div className="h-2 w-2/3 overflow-hidden rounded-full bg-indigo-100"><div className="h-full rounded-full bg-indigo-600 transition-all" style={{ width: `${percentage}%` }} /></div></div>
+          <div className="col-span-2 flex items-center justify-between rounded-2xl border border-indigo-100 bg-indigo-50 p-4 sm:col-span-3 lg:col-span-7"><div><p className="text-xs font-medium text-indigo-700">Attendance rate · Present + Late / marked records</p><p className="mt-1 text-xl font-bold text-indigo-950">{percentage}%</p><p className="mt-1 text-xs text-indigo-700">Absent, Leave, and Half Day count as zero; unmarked students are excluded.</p></div><div className="h-2 w-2/3 overflow-hidden rounded-full bg-indigo-100"><div className="h-full rounded-full bg-indigo-600 transition-all" style={{ width: `${percentage}%` }} /></div></div>
         </section>
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4 sm:px-6"><div><h2 className="font-semibold text-slate-900">Student attendance</h2><p className="mt-1 text-xs text-slate-500">{rows.length} active enrollments · {date}</p></div><button type="button" onClick={() => { setRows((current) => current.map((row) => ({ ...row, attendance: "present" }))); setMessage(""); }} className="rounded-lg border border-emerald-200 px-3 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50">Mark all present</button></div>
-          <div className="divide-y divide-slate-100">{rows.map((row) => <article key={row.id} className="grid gap-3 p-4 sm:grid-cols-[minmax(180px,1fr)_auto] sm:items-center sm:px-6"><div className="flex min-w-0 items-center gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-sm font-bold text-indigo-700">{row.student.first_name[0]}{row.student.last_name?.[0] ?? ""}</div><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-900">{row.student.first_name} {row.student.last_name ?? ""}</p><p className="mt-0.5 text-xs text-slate-500">Roll {row.roll_number ?? "—"} · {row.student.admission_number} <span className="font-medium text-slate-700">· {row.attendance ? statuses.find((status) => status.value === row.attendance)?.label : "Unmarked"}</span></p></div></div><div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:justify-end">{statuses.map((status) => <button key={status.value} type="button" aria-pressed={row.attendance === status.value} onClick={() => setOne(row.id, status.value)} className={`rounded-lg border px-2 py-2 text-xs font-medium transition sm:px-3 ${row.attendance === status.value ? `${status.color} ring-2 ring-current ring-offset-1` : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50"}`}>{status.label}</button>)}</div></article>)}</div>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4 sm:px-6"><div><h2 className="font-semibold text-slate-900">Student attendance</h2><p className="mt-1 text-xs text-slate-500">{rows.length} active enrollments · {date}</p></div><div className="flex flex-wrap gap-2"><input aria-label="Search students" value={studentSearch} onChange={(event) => setStudentSearch(event.target.value)} placeholder="Search name, roll or admission no." className="rounded-lg border border-slate-200 px-3 py-2 text-sm"/><button type="button" onClick={() => { setRows((current) => current.map((row) => ({ ...row, attendance: "present" }))); setMessage(""); }} className="rounded-lg border border-emerald-200 px-3 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50">Mark all present</button></div></div>
+          <div className="divide-y divide-slate-100">{filteredRows.map((row) => <article key={row.id} className="grid gap-3 p-4 sm:grid-cols-[minmax(180px,1fr)_auto] sm:items-center sm:px-6"><div className="flex min-w-0 items-center gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-sm font-bold text-indigo-700">{row.student.first_name[0]}{row.student.last_name?.[0] ?? ""}</div><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-900">{row.student.first_name} {row.student.last_name ?? ""}</p><p className="mt-0.5 text-xs text-slate-500">Roll {row.roll_number ?? "—"} · {row.student.admission_number} <span className="font-medium text-slate-700">· {row.attendance ? statuses.find((status) => status.value === row.attendance)?.label : "Unmarked"}</span></p></div></div><div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:justify-end">{statuses.map((status) => <button key={status.value} type="button" aria-pressed={row.attendance === status.value} onClick={() => setOne(row.id, status.value)} className={`rounded-lg border px-2 py-2 text-xs font-medium transition sm:px-3 ${row.attendance === status.value ? `${status.color} ring-2 ring-current ring-offset-1` : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50"}`}>{status.label}</button>)}</div></article>)}</div>
+          {filteredRows.length === 0 && <p className="p-6 text-center text-sm text-slate-500">No students match this search.</p>}
           <div className="flex flex-col gap-3 border-t border-slate-100 bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"><p className="text-xs text-slate-500">{unmarkedCount ? `${unmarkedCount} student${unmarkedCount === 1 ? " is" : "s are"} unmarked. Mark each student before saving.` : "All students have a status. Saving updates the selected date."} Database permissions are enforced by Supabase RLS.</p><button type="button" onClick={save} disabled={saving} className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60">{saving ? "Saving…" : "Save attendance"}</button></div>
         </section>
       </> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-xl text-indigo-600">✓</div><h2 className="mt-4 font-semibold text-slate-900">{yearId && classId && sectionId ? "No active students found" : "Choose a class to get started"}</h2><p className="mt-1 text-sm text-slate-500">Select an academic year, class, section and date to view the roster.</p></div>}
-      <AttendanceHistory role={role} years={years} classes={classes} sections={sections} assignments={assignments} />
+      <div id="attendance-reports"><AttendanceHistory role={role} years={years} classes={classes} sections={sections} assignments={assignments} /></div>
     </div>
   );
 }

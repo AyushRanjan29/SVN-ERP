@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/fees/reminders/run",
+      "schedule": "35 18 * * *"
+    }
+  ]
+}

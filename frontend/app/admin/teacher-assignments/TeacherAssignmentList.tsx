@@ -44,17 +44,18 @@ export default function TeacherAssignmentList({ assignments }: Props) {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border bg-white p-4 shadow-sm">
+      <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
         <input
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search teacher, subject, class..."
-          className="w-full rounded-lg border border-gray-300 px-4 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+          aria-label="Search teacher assignments"
+          className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 outline-none placeholder:text-gray-500 focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
         />
       </div>
 
-      <div className="overflow-hidden rounded-xl border bg-white shadow-sm">
+      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
         {filteredAssignments.length === 0 ? (
           <div className="p-8 text-center">
             <p className="font-medium text-gray-900">
@@ -67,30 +68,30 @@ export default function TeacherAssignmentList({ assignments }: Props) {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
-              <thead className="border-b bg-gray-50">
+            <table className="min-w-[760px] text-left text-sm text-gray-700">
+              <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase tracking-wide text-gray-600">
                 <tr>
-                  <th className="px-4 py-3 text-left font-semibold">Teacher</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Teacher</th>
 
-                  <th className="px-4 py-3 text-left font-semibold">Subject</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Subject</th>
 
-                  <th className="px-4 py-3 text-left font-semibold">Class</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Class</th>
 
-                  <th className="px-4 py-3 text-left font-semibold">Section</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Section</th>
 
-                  <th className="px-4 py-3 text-left font-semibold">
+                  <th scope="col" className="px-4 py-3 font-semibold">
                     Academic Year
                   </th>
 
-                  <th className="px-4 py-3 text-right font-semibold">Action</th>
+                  <th scope="col" className="px-4 py-3 text-right font-semibold">Action</th>
                 </tr>
               </thead>
 
               <tbody className="divide-y">
                 {filteredAssignments.map((assignment) => (
-                  <tr key={assignment.id} className="hover:bg-gray-50">
+                  <tr key={assignment.id} className="hover:bg-blue-50/40">
                     <td className="px-4 py-3">
-                      <div className="font-medium text-gray-900">
+                      <div className="font-semibold text-gray-900">
                         {assignment.teacherName}
                       </div>
 
@@ -118,7 +119,7 @@ export default function TeacherAssignmentList({ assignments }: Props) {
                     <td className="px-4 py-3 text-right">
                       <Link
                         href={`/admin/teacher-assignments/${assignment.id}/edit`}
-                        className="font-medium text-blue-600 hover:text-blue-800"
+                        className="rounded px-2 py-1 font-semibold text-blue-700 hover:bg-blue-50 hover:text-blue-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                       >
                         Edit
                       </Link>

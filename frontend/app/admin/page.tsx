@@ -20,47 +20,44 @@ export default async function AdminDashboard() {
           <LogoutButton />
         </header>
 
-        <section className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          <Link
-            href="/admin/examinations"
-            className="rounded-2xl border border-indigo-100 bg-white p-6 shadow-sm transition hover:border-indigo-300 hover:shadow-md"
-          >
-            <h2 className="text-lg font-semibold text-gray-900">Examinations</h2>
-            <p className="mt-2 text-sm text-gray-600">
-              Schedule exams, configure subjects, and review results.
-            </p>
-            <span className="mt-5 inline-block text-sm font-medium text-indigo-600">
-              Manage examinations →
-            </span>
-          </Link>
-          <Link
-            href="/admin/attendance"
-            className="rounded-2xl border border-indigo-100 bg-white p-6 shadow-sm transition hover:border-indigo-300 hover:shadow-md"
-          >
-            <h2 className="text-lg font-semibold text-gray-900">Attendance</h2>
-            <p className="mt-2 text-sm text-gray-600">
-              Take the daily register and review class attendance.
-            </p>
-            <span className="mt-5 inline-block text-sm font-medium text-indigo-600">
-              Open attendance →
-            </span>
-          </Link>
-          <Link
-            href="/admin/students/new"
-            className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition hover:shadow-md"
-          >
-            <h2 className="text-lg font-semibold text-gray-900">
-              Register Student
-            </h2>
-            <p className="mt-2 text-sm text-gray-600">
-              Add a new student and assign their class and section.
-            </p>
-            <span className="mt-5 inline-block text-sm font-medium text-blue-600">
-              Add student →
-            </span>
-          </Link>
-        </section>
+        <div className="mt-8 space-y-8">
+          <section aria-labelledby="student-management-heading">
+            <h2 id="student-management-heading" className="mb-4 text-sm font-semibold uppercase tracking-wide text-gray-500">Student Management</h2>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <DashboardCard href="/admin/students" title="Students" description="View, search, and manage student profiles and enrollment details." action="Open students" />
+              <DashboardCard href="/admin/students/new" title="Register Student" description="Add a student and assign an academic year, class, and section." action="Register student" />
+            </div>
+          </section>
+
+          <section aria-labelledby="staff-academics-heading">
+            <h2 id="staff-academics-heading" className="mb-4 text-sm font-semibold uppercase tracking-wide text-gray-500">Staff &amp; Academics</h2>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <DashboardCard href="/admin/teachers" title="Teachers" description="View teacher profiles and manage teacher accounts." action="Manage teachers" />
+              <DashboardCard href="/admin/classes" title="Classes & Sections" description="Browse classes, their sections, and assigned curriculum." action="Manage classes" />
+              <DashboardCard href="/admin/teacher-assignments" title="Teacher Assignments" description="Assign teachers to subjects, classes, sections, and academic years." action="Manage assignments" />
+            </div>
+          </section>
+
+          <section aria-labelledby="school-operations-heading">
+            <h2 id="school-operations-heading" className="mb-4 text-sm font-semibold uppercase tracking-wide text-gray-500">School Operations</h2>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <DashboardCard href="/admin/attendance" title="Attendance" description="Take the daily register and review attendance reports." action="Open attendance" />
+              <DashboardCard href="/admin/examinations" title="Examinations" description="Schedule exams, configure subjects, enter marks, and review results." action="Manage examinations" />
+              <DashboardCard href="/admin/fees" title="Fees" description="Manage fee structures, student assignments, payments, balances, and reports." action="Manage fees" />
+            </div>
+          </section>
+        </div>
       </div>
     </main>
+  );
+}
+
+function DashboardCard({ href, title, description, action }: { href: string; title: string; description: string; action: string }) {
+  return (
+    <Link href={href} className="group flex min-h-40 flex-col rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition hover:border-indigo-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
+      <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
+      <p className="mt-2 flex-1 text-sm leading-6 text-gray-600">{description}</p>
+      <span className="mt-4 text-sm font-semibold text-indigo-600 group-hover:text-indigo-700">{action} <span aria-hidden="true">→</span></span>
+    </Link>
   );
 }

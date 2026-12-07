@@ -69,6 +69,28 @@ export default async function StudentDetailsPage({ params }: Props) {
     supabase.from("academic_years").select("id, name, is_active"),
   ]);
 
+  type StudentAttendance = { id: number; enrollment_id: number; attendance_date: string; status: "present" | "absent" | "late" | "leave" | "half_day" };
+  const attendanceRows: StudentAttendance[] = [];
+  let attendanceError: string | null = null;
+  if (!enrollmentError && enrollments?.length) {
+    const enrollmentIds = enrollments.map((item) => item.id);
+    attendanceBatches: for (let index = 0; index < enrollmentIds.length; index += 100) {
+      const batchIds = enrollmentIds.slice(index, index + 100);
+      for (let from = 0; ; from += 500) {
+        const { data, error } = await supabase.from("attendance_records").select("id, enrollment_id, attendance_date, status")
+          .in("enrollment_id", batchIds).order("attendance_date", { ascending: false }).range(from, from + 499);
+        if (error) { attendanceError = error.message; break attendanceBatches; }
+        const batch = (data ?? []) as StudentAttendance[];
+        attendanceRows.push(...batch);
+        if (batch.length < 500) break;
+      }
+    }
+  }
+  const attendanceCounts = { present: 0, absent: 0, late: 0, leave: 0, half_day: 0 };
+  for (const record of attendanceRows) attendanceCounts[record.status] += 1;
+  const attendancePercent = attendanceRows.length ? Math.round(((attendanceCounts.present + attendanceCounts.late) / attendanceRows.length) * 100) : 0;
+  const attendanceEnrollmentMap = new Map((enrollments ?? []).map((item) => [item.id, item]));
+
   const enrollmentDataError =
     enrollmentError || classesError || sectionsError || yearsError;
 
@@ -280,6 +302,15 @@ export default async function StudentDetailsPage({ params }: Props) {
               </table>
             </div>
           )}
+        </section>
+
+        {/* Attendance summary and history */}
+        <section className="mb-6 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+          <div className="border-b border-gray-200 px-6 py-4"><h2 className="font-semibold text-gray-800">Attendance History</h2><p className="mt-1 text-xs text-gray-500">Rate = Present + Late divided by recorded attendance days. Absent, Leave, and Half Day count zero.</p></div>
+          {enrollmentError ? <p className="p-6 text-sm text-red-600">Unable to load attendance history because enrollment data could not be loaded.</p> : attendanceError ? <p className="p-6 text-sm text-red-600">Unable to load attendance history: {attendanceError}</p> : <>
+            <div className="grid grid-cols-2 gap-3 p-6 sm:grid-cols-3 lg:grid-cols-7"><div><p className="text-xs uppercase text-gray-500">Recorded days</p><p className="mt-1 text-xl font-bold">{attendanceRows.length}</p></div><div><p className="text-xs uppercase text-gray-500">Present</p><p className="mt-1 text-xl font-bold">{attendanceCounts.present}</p></div><div><p className="text-xs uppercase text-gray-500">Absent</p><p className="mt-1 text-xl font-bold">{attendanceCounts.absent}</p></div><div><p className="text-xs uppercase text-gray-500">Late</p><p className="mt-1 text-xl font-bold">{attendanceCounts.late}</p></div><div><p className="text-xs uppercase text-gray-500">Leave</p><p className="mt-1 text-xl font-bold">{attendanceCounts.leave}</p></div><div><p className="text-xs uppercase text-gray-500">Half Day</p><p className="mt-1 text-xl font-bold">{attendanceCounts.half_day}</p></div><div><p className="text-xs uppercase text-gray-500">Attendance rate</p><p className="mt-1 text-xl font-bold">{attendancePercent}%</p></div></div>
+            {attendanceRows.length ? <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-gray-100 text-xs uppercase text-gray-600"><tr><th className="px-5 py-3">Date</th><th className="px-5 py-3">Academic Year</th><th className="px-5 py-3">Class / Section</th><th className="px-5 py-3">Roll</th><th className="px-5 py-3">Status</th></tr></thead><tbody className="divide-y divide-gray-100">{attendanceRows.map((record) => { const enrollment = attendanceEnrollmentMap.get(record.enrollment_id); return <tr key={record.id}><td className="whitespace-nowrap px-5 py-3">{formatDate(record.attendance_date)}</td><td className="px-5 py-3">{enrollment ? yearMap.get(enrollment.academic_year_id) ?? "—" : "—"}</td><td className="px-5 py-3">{enrollment ? `${classMap.get(enrollment.class_id) ?? "—"} / ${sectionMap.get(enrollment.section_id) ?? "—"}` : "—"}</td><td className="px-5 py-3">{enrollment?.roll_number ?? "—"}</td><td className="px-5 py-3 capitalize">{record.status.replace("_", " ")}</td></tr>; })}</tbody></table></div> : <p className="px-6 pb-6 text-sm text-gray-500">No attendance records are available for this student.</p>}
+          </>}
         </section>
 
         <div>
