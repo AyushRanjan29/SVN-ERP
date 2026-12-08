@@ -43,6 +43,7 @@ export default async function AdminDashboard() {
             <h2 id="school-operations-heading" className="mb-4 text-sm font-semibold uppercase tracking-wide text-gray-500">School Operations</h2>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               <DashboardCard href="/admin/attendance" title="Attendance" description="Take the daily register and review attendance reports." action="Open attendance" />
+              <DashboardCard href="/admin/homework" title="Homework" description="Review, filter, edit, and remove homework created by teachers." action="Manage homework" />
               <DashboardCard href="/admin/examinations" title="Examinations" description="Schedule exams, configure subjects, enter marks, and review results." action="Manage examinations" />
               <DashboardCard href="/admin/fees" title="Fees" description="Manage fee structures, student assignments, payments, balances, and reports." action="Manage fees" />
             </div>
