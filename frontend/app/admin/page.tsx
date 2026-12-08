@@ -35,6 +35,7 @@ export default async function AdminDashboard() {
               <DashboardCard href="/admin/teachers" title="Teachers" description="View teacher profiles and manage teacher accounts." action="Manage teachers" />
               <DashboardCard href="/admin/classes" title="Classes & Sections" description="Browse classes, their sections, and assigned curriculum." action="Manage classes" />
               <DashboardCard href="/admin/teacher-assignments" title="Teacher Assignments" description="Assign teachers to subjects, classes, sections, and academic years." action="Manage assignments" />
+              <DashboardCard href="/admin/timetable" title="Timetable" description="Build weekly class schedules, configure periods, and resolve scheduling conflicts." action="Manage timetable" />
             </div>
           </section>
 

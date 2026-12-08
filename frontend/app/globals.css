@@ -36,3 +36,12 @@ select option {
   color: #111827;
   background-color: #ffffff;
 }
+
+@media print {
+  @page { size: landscape; margin: 12mm; }
+  body { background: #ffffff !important; color: #111827 !important; }
+  nav, aside, header button, .print\:hidden { display: none !important; }
+  main, section { break-inside: avoid; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { border: 1px solid #cbd5e1; }
+}
