@@ -37,15 +37,24 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gray-100 px-4">
-      <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-lg">
-        <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold text-gray-900">SVN ERP</h1>
-
-          <p className="mt-2 text-gray-500">School Management System</p>
+    <main className="login-page">
+      <section className="login-showcase" aria-label="SVN School Management">
+        <div className="login-showcase-brand">
+          <span className="shell-brand-mark">S</span>
+          <strong>SVN ERP</strong>
         </div>
-
-        <form onSubmit={handleLogin} className="space-y-5">
+        <div className="login-showcase-copy">
+          <span className="login-eyebrow"><span aria-hidden="true">✦</span> School management portal</span>
+          <h1>One connected place for your school.</h1>
+          <p>Access the tools and information you need to keep learning, teaching, and school operations moving.</p>
+        </div>
+        <div className="login-showcase-foot">SVN ERP · School Management System</div>
+      </section>
+      <section className="login-form-panel">
+        <div className="login-card">
+          <h2>Welcome back</h2>
+          <p>Sign in with your school account to continue.</p>
+          <form onSubmit={handleLogin} className="space-y-5">
           <div>
             <label
               htmlFor="email"
@@ -60,7 +69,7 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                placeholder="Enter your email"
+                placeholder="name@school.edu"
                 className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-black focus:ring-1 focus:ring-black"
                 />
           </div>
@@ -95,10 +104,11 @@ export default function LoginPage() {
             disabled={loading}
             className="w-full rounded-lg bg-black px-4 py-3 font-medium text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {loading ? "Logging in..." : "Login"}
+            {loading ? "Signing in..." : "Sign in"}
           </button>
         </form>
-      </div>
+        </div>
+      </section>
     </main>
   );
 }
