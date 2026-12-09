@@ -29,5 +29,7 @@ Thumbs.db
 coverage/
 changes.md
 FEES_SETUP.md
+BACKEND_DATABASE_AUDIT.md
 PHASE6_READONLY_AUDIT.sql
 SVN_ERP_SQL_Queries.txt
+.codex/

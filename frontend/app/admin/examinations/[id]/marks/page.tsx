@@ -21,9 +21,12 @@ export default async function AdminExamMarksPage({ params, searchParams }: { par
   if (configError || sectionError) return <main className="p-6 text-sm text-rose-700">Unable to load marks entry options: {configError?.message ?? sectionError?.message}</main>;
   const configsList = configs ?? [];
   const sectionsList = sections ?? [];
-  const subjectRows = configsList.length ? await supabase.from("subjects").select("id, name").in("id", [...new Set(configsList.map((item) => item.subject_id))]) : { data: [], error: null };
+  const subjectRows = configsList.length
+    ? await supabase.rpc("admin_get_subjects_by_ids", { p_subject_ids: [...new Set(configsList.map((item) => item.subject_id))] })
+    : { data: [], error: null };
   if (subjectRows.error) return <main className="p-6 text-sm text-rose-700">Unable to load subjects: {subjectRows.error.message}</main>;
-  const subjectMap = new Map((subjectRows.data ?? []).map((item) => [item.id, item.name]));
+  const subjectData = (subjectRows.data ?? []) as { id: number; name: string }[];
+  const subjectMap = new Map(subjectData.map((item) => [item.id, item.name]));
   const selectedSection = sectionsList.find((item) => item.id === Number(query.section));
   const selected = configsList.find((item) => item.id === Number(query.subject) && (item.section_id === null || item.section_id === selectedSection?.id));
   if (!selected || !selectedSection) return <main className="min-h-screen bg-slate-50 p-6"><div className="mx-auto max-w-5xl"><Link href="/admin/examinations" className="text-sm text-indigo-600 hover:underline">← Examinations</Link><h1 className="mt-4 text-2xl font-bold text-slate-950">Marks entry · {exam.name}</h1><p className="mt-1 text-sm text-slate-500">Choose a configured subject and class section.</p>{configsList.length > 0 && sectionsList.length > 0 ? <div className="mt-5 grid gap-3 sm:grid-cols-2">{configsList.flatMap((config) => sectionsList.filter((section) => config.section_id === null || config.section_id === section.id).map((section) => <Link key={`${config.id}-${section.id}`} href={`/admin/examinations/${exam.id}/marks?subject=${config.id}&section=${section.id}`} className="rounded-xl border border-slate-200 bg-white p-4 hover:border-indigo-300"><p className="font-semibold text-slate-900">{subjectMap.get(config.subject_id)} · {section.name}</p><p className="mt-1 text-sm text-slate-500">Max {config.maximum_marks} · Pass {config.passing_marks}</p></Link>))}</div> : <div className="mt-5 rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">Configure examination subjects and class sections first.</div>}</div></main>;

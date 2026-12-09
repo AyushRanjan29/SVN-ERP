@@ -44,4 +44,11 @@ select option {
   main, section { break-inside: avoid; }
   table { width: 100%; border-collapse: collapse; }
   th, td { border: 1px solid #cbd5e1; }
+  .portal-page { min-height: 0 !important; padding: 0 !important; }
+  .portal-page > div > * { display: none !important; }
+  .portal-page > div > #results { display: block !important; border: 0 !important; padding: 0 !important; box-shadow: none !important; }
+  .portal-page > div > #results > div:first-child,
+  .portal-page > div > #results > div:not(.portal-print-area) { display: none !important; }
+  .portal-page .portal-print-area { display: block !important; }
+  .portal-page .portal-report-card { display: block !important; margin: 0 0 10mm !important; break-inside: avoid; box-shadow: none !important; }
 }

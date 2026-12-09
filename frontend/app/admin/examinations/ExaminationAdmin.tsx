@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { createExamination, deleteExamination, updateExamination, type ExaminationInput } from "@/app/exams/actions";
+import { createExamination, deleteExamination, publishExamResults, unpublishExamResults, updateExamination, type ExaminationInput } from "@/app/exams/actions";
 
 type Choice = { id: number; name: string };
-type Examination = ExaminationInput & { id: number; created_at: string };
+type Examination = ExaminationInput & { id: number; created_at: string; resultsPublishedAt: string | null };
 const stateOptions: ExaminationInput["status"][] = ["draft", "scheduled", "ongoing", "completed"];
 
 export default function ExaminationAdmin({ years, classes, examinations }: { years: Choice[]; classes: Choice[]; examinations: Examination[] }) {
@@ -14,6 +14,7 @@ export default function ExaminationAdmin({ years, classes, examinations }: { yea
   const [edit, setEdit] = useState<Examination | null>(null);
   const [form, setForm] = useState<ExaminationInput>({ academicYearId: years[0]?.id ?? 0, classId: 0, name: "", examType: "Unit Test", startDate: "", endDate: "", status: "draft" });
   const [saving, setSaving] = useState(false);
+  const [publishingId, setPublishingId] = useState<number | null>(null);
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -59,6 +60,20 @@ export default function ExaminationAdmin({ years, classes, examinations }: { yea
     else { setFeedback("Examination deleted."); if (edit?.id === exam.id) resetForm(); router.refresh(); }
   }
 
+  async function setResultsPublication(exam: Examination) {
+    const publish = !exam.resultsPublishedAt;
+    const action = publish ? publishExamResults : unpublishExamResults;
+    const message = publish
+      ? `Publish official results for ${exam.name}? Students and linked parents will be able to view them.`
+      : `Withdraw published results for ${exam.name}? They will be hidden until published again.`;
+    if (!window.confirm(message)) return;
+    setPublishingId(exam.id); setError(""); setFeedback("");
+    const result = await action(exam.id);
+    setPublishingId(null);
+    if (result.error) setError(result.error);
+    else { setFeedback(publish ? "Examination results published." : "Examination results withdrawn."); router.refresh(); }
+  }
+
   return (
     <div className="space-y-7">
       <form onSubmit={submit} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
@@ -79,7 +94,7 @@ export default function ExaminationAdmin({ years, classes, examinations }: { yea
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-100 p-5 sm:p-6"><h2 className="text-lg font-semibold text-slate-900">Examinations</h2><div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><input aria-label="Search examinations" className={inputClass} placeholder="Search name or type" value={search} onChange={(e) => setSearch(e.target.value)} /><select aria-label="Filter by academic year" className={inputClass} value={yearFilter} onChange={(e) => setYearFilter(e.target.value)}><option value="">All academic years</option>{years.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select><select aria-label="Filter by class" className={inputClass} value={classFilter} onChange={(e) => setClassFilter(e.target.value)}><option value="">All classes</option>{classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select><select aria-label="Filter by type" className={inputClass} value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}><option value="">All types</option>{examTypes.map((item) => <option key={item} value={item}>{item}</option>)}</select></div></div>
-        {filtered.length ? <div className="overflow-x-auto"><table className="w-full min-w-[850px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3">Examination</th><th className="px-5 py-3">Academic year</th><th className="px-5 py-3">Class</th><th className="px-5 py-3">Type</th><th className="px-5 py-3">Dates</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Actions</th></tr></thead><tbody className="divide-y divide-slate-100">{filtered.map((exam) => <tr key={exam.id}><td className="px-5 py-4 font-semibold text-slate-900">{exam.name}</td><td className="px-5 py-4">{yearMap.get(exam.academicYearId) ?? "—"}</td><td className="px-5 py-4">{classMap.get(exam.classId) ?? "—"}</td><td className="px-5 py-4">{exam.examType}</td><td className="px-5 py-4 whitespace-nowrap">{exam.startDate} – {exam.endDate}</td><td className="px-5 py-4"><span className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-medium capitalize text-indigo-700">{exam.status}</span></td><td className="px-5 py-4"><div className="flex flex-wrap gap-2"><button type="button" onClick={() => startEdit(exam)} className="text-sm font-medium text-indigo-700 hover:underline">Edit</button><Link href={`/admin/examinations/${exam.id}/subjects`} className="text-sm font-medium text-indigo-700 hover:underline">Subjects</Link><Link href={`/admin/examinations/${exam.id}/marks`} className="text-sm font-medium text-indigo-700 hover:underline">Marks</Link><Link href={`/admin/examinations/${exam.id}/reports`} className="text-sm font-medium text-indigo-700 hover:underline">Reports</Link><button type="button" onClick={() => void remove(exam)} className="text-sm font-medium text-rose-700 hover:underline">Delete</button></div></td></tr>)}</tbody></table></div> : <div className="p-10 text-center text-sm text-slate-500">No examinations match these filters.</div>}
+        {filtered.length ? <div className="overflow-x-auto"><table className="w-full min-w-[1050px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3">Examination</th><th className="px-5 py-3">Academic year</th><th className="px-5 py-3">Class</th><th className="px-5 py-3">Type</th><th className="px-5 py-3">Dates</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Portal results</th><th className="px-5 py-3">Actions</th></tr></thead><tbody className="divide-y divide-slate-100">{filtered.map((exam) => <tr key={exam.id}><td className="px-5 py-4 font-semibold text-slate-900">{exam.name}</td><td className="px-5 py-4">{yearMap.get(exam.academicYearId) ?? "—"}</td><td className="px-5 py-4">{classMap.get(exam.classId) ?? "—"}</td><td className="px-5 py-4">{exam.examType}</td><td className="px-5 py-4 whitespace-nowrap">{exam.startDate} – {exam.endDate}</td><td className="px-5 py-4"><span className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-medium capitalize text-indigo-700">{exam.status}</span></td><td className="px-5 py-4"><div className="space-y-1"><span className={`block text-xs font-semibold ${exam.resultsPublishedAt ? "text-emerald-700" : "text-amber-700"}`}>{exam.resultsPublishedAt ? "Published to portal" : "Not published"}</span>{exam.status === "completed" && <button type="button" disabled={publishingId === exam.id} onClick={() => void setResultsPublication(exam)} className="text-xs font-semibold text-indigo-700 hover:underline disabled:opacity-50">{publishingId === exam.id ? "Saving…" : exam.resultsPublishedAt ? "Withdraw results" : "Publish results"}</button>}</div></td><td className="px-5 py-4"><div className="flex flex-wrap gap-2"><button type="button" onClick={() => startEdit(exam)} className="text-sm font-medium text-indigo-700 hover:underline">Edit</button><Link href={`/admin/examinations/${exam.id}/subjects`} className="text-sm font-medium text-indigo-700 hover:underline">Subjects</Link><Link href={`/admin/examinations/${exam.id}/marks`} className="text-sm font-medium text-indigo-700 hover:underline">Marks</Link><Link href={`/admin/examinations/${exam.id}/reports`} className="text-sm font-medium text-indigo-700 hover:underline">Reports</Link><button type="button" onClick={() => void remove(exam)} className="text-sm font-medium text-rose-700 hover:underline">Delete</button></div></td></tr>)}</tbody></table></div> : <div className="p-10 text-center text-sm text-slate-500">No examinations match these filters.</div>}
       </section>
     </div>
   );

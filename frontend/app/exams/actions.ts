@@ -104,6 +104,36 @@ export async function deleteExamination(id: number) {
   return { success: true };
 }
 
+export async function publishExamResults(examinationId: number) {
+  await requireRole(["admin"]);
+  if (!Number.isSafeInteger(examinationId) || examinationId <= 0) return { error: "Invalid examination." };
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) return { error: "Your session has expired. Sign in again." };
+  const { error } = await supabase.rpc("publish_exam_results", { p_examination_id: examinationId });
+  if (error) return { error: error.message };
+  revalidatePath("/admin/examinations");
+  revalidatePath(`/admin/examinations/${examinationId}/reports`);
+  revalidatePath("/student");
+  revalidatePath("/parent");
+  return { success: true };
+}
+
+export async function unpublishExamResults(examinationId: number) {
+  await requireRole(["admin"]);
+  if (!Number.isSafeInteger(examinationId) || examinationId <= 0) return { error: "Invalid examination." };
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) return { error: "Your session has expired. Sign in again." };
+  const { error } = await supabase.rpc("unpublish_exam_results", { p_examination_id: examinationId });
+  if (error) return { error: error.message };
+  revalidatePath("/admin/examinations");
+  revalidatePath(`/admin/examinations/${examinationId}/reports`);
+  revalidatePath("/student");
+  revalidatePath("/parent");
+  return { success: true };
+}
+
 export async function saveExaminationSubject(input: ExaminationSubjectInput) {
   await requireRole(["admin"]);
   if (!Number.isInteger(input.examinationId) || !Number.isInteger(input.subjectId) || (input.sectionId !== null && !Number.isInteger(input.sectionId))) return { error: "Select a valid examination, subject and section scope." };

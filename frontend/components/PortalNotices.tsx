@@ -1,0 +1,5 @@
+type Notice = { id: number; title: string; description: string; publication_date: string };
+
+export default function PortalNotices({ notices, error }: { notices: Notice[]; error?: string | null }) {
+  return <section id="notices" className="scroll-mt-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div><h2 className="text-xl font-bold">Notices &amp; Announcements</h2><p className="mt-1 text-sm text-slate-600">Published notices for your account.</p></div>{error ? <p role="alert" className="mt-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">Unable to load notices.</p> : notices.length ? <div className="mt-4 space-y-3">{notices.map((notice) => <article key={notice.id} className="rounded-xl border border-slate-200 p-4"><h3 className="font-semibold">{notice.title}</h3><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">{notice.description}</p><p className="mt-3 text-xs text-slate-500">Publication date: {notice.publication_date}</p></article>)}</div> : <p className="mt-4 rounded-lg bg-slate-50 p-4 text-sm text-slate-500">No notices are available.</p>}</section>;
+}

@@ -15,7 +15,7 @@ export default async function AdminHomeworkPage() {
     supabase.from("teachers").select("id,first_name,last_name").order("first_name"),
   ]);
   const failure = [homeworkResult.error, assignmentResult.error, yearsResult.error, classesResult.error, sectionsResult.error, subjectsResult.error, teachersResult.error].find(Boolean);
-  if (failure) return <main className="p-6"><div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">Unable to load homework. Confirm the Phase 9 migration is installed, then refresh. {failure.message}</div></main>;
+  if (failure) return <main className="p-6"><div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">Unable to load homework. Please refresh and try again.</div></main>;
 
   const years = yearsResult.data ?? [];
   const classes = classesResult.data ?? [];

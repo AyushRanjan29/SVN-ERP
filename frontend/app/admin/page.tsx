@@ -35,6 +35,7 @@ export default async function AdminDashboard() {
               <DashboardCard href="/admin/teachers" title="Teachers" description="View teacher profiles and manage teacher accounts." action="Manage teachers" />
               <DashboardCard href="/admin/classes" title="Classes & Sections" description="Browse classes, their sections, and assigned curriculum." action="Manage classes" />
               <DashboardCard href="/admin/teacher-assignments" title="Teacher Assignments" description="Assign teachers to subjects, classes, sections, and academic years." action="Manage assignments" />
+              <DashboardCard href="/admin/account-links" title="Account Links" description="Link Student and Parent records with their respective Supabase Auth user accounts using User UUIDs." action="Manage account links" />
               <DashboardCard href="/admin/timetable" title="Timetable" description="Build weekly class schedules, configure periods, and resolve scheduling conflicts." action="Manage timetable" />
             </div>
           </section>
@@ -46,6 +47,8 @@ export default async function AdminDashboard() {
               <DashboardCard href="/admin/homework" title="Homework" description="Review, filter, edit, and remove homework created by teachers." action="Manage homework" />
               <DashboardCard href="/admin/examinations" title="Examinations" description="Schedule exams, configure subjects, enter marks, and review results." action="Manage examinations" />
               <DashboardCard href="/admin/fees" title="Fees" description="Manage fee structures, student assignments, payments, balances, and reports." action="Manage fees" />
+              <DashboardCard href="/admin/transport" title="Transport" description="Manage transport routes, drivers, student assignments, and optional route fees." action="Manage transport" />
+              <DashboardCard href="/admin/notices" title="Notices & Announcements" description="Create and publish school notices for students, parents, teachers, or everyone." action="Manage notices" />
             </div>
           </section>
         </div>
